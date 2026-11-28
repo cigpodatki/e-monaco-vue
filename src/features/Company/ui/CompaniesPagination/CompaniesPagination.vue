@@ -7,7 +7,6 @@ import Icon from '@/shared/ui/Icon/Icon.vue'
 import ColorSquares from '@/shared/ui/ColorSquares/ColorSquares.vue'
 import { computed, toRefs, ref, onMounted } from 'vue'
 import {
-    PAGE_SIZE,
     COMPANY_PAGE_SIZE_OPTIONS,
     getPagesCount,
 } from '@/shared/const/pagination'
@@ -32,7 +31,9 @@ const props = defineProps<Props>()
 
 const { count } = toRefs(props)
 
-const selectedPageSize = ref(PAGE_SIZE)
+// From the store, not PAGE_SIZE: the store keeps the chosen size across
+// navigation, so the select must show what the table actually loads.
+const selectedPageSize = ref(filterStore.take)
 
 const changePageSize = () => {
     // The current page may not exist with the new size.

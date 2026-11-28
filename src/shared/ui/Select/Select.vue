@@ -44,7 +44,8 @@ const props = defineProps<Props>()
 
 const { withAvatar, hasColor, options, modelValue: value } = toRefs(props)
 
-const emit = defineEmits(['update:modelValue', 'update:inputValue'])
+// 'open': lets a parent load its options on demand.
+const emit = defineEmits(['update:modelValue', 'update:inputValue', 'open'])
 
 function change(value: SelectOption | SelectOption[]) {
     if (Array.isArray(value)) {
@@ -194,10 +195,13 @@ const debouncedInputChange = debounce((value) => {
                 </ListboxButton>
 
                 <ListboxOptions :class="cls.optionsWrapper">
+                    <!-- ListboxOptions renders only while open, so this fires
+                         however the list was opened (mouse or keyboard). -->
                     <Flex
                         direction="column"
                         align="start"
                         gap="2"
+                        @vue:mounted="emit('open')"
                         @click="(e) => e.stopPropagation"
                     >
                         <Input

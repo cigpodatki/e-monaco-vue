@@ -39,6 +39,8 @@ const onSubmit = (values: any) => {
                 :initial-values="{
                     minTrailerRate: data?.minTrailerRate,
                     minTractorRate: data?.minTractorRate,
+                    otherRate: data?.otherRate ?? 1800,
+                    minOtherRate: data?.minOtherRate ?? 1000,
                 }"
                 :validation-schema="updateSettingsSchema"
                 @submit="onSubmit"
@@ -65,12 +67,24 @@ const onSubmit = (values: any) => {
                         placeholder="Kwota w PLN"
                         type="number"
                     />
+                    <Input
+                        name="otherRate"
+                        label="Inne pojazdy – stawka obecna (ich podatek)"
+                        placeholder="Kwota w PLN"
+                        type="number"
+                    />
+                    <Input
+                        name="minOtherRate"
+                        label="Inne pojazdy – stawka po zmianie (nasz podatek)"
+                        placeholder="Kwota w PLN"
+                        type="number"
+                    />
                 </Flex>
                 <div :class="cls.footer">
                     <Button
                         :class="cls.button"
                         :disabled="isLoading"
-                        >Dodaj</Button
+                        >Zapisz</Button
                     >
                 </div>
             </Form>

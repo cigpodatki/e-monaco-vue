@@ -93,6 +93,8 @@ export const useCompanyFilterStore = defineStore('companyFilter', {
         to_next_date: null as string | null,
         campaigns: [] as string[],
         companies: [] as any[],
+        /** "Do kontaktu dziś": next contact date up to today, most savings first */
+        todayMode: false,
     }),
     getters: {
         getTables(state) {
@@ -137,6 +139,7 @@ export const useCompanyFilterStore = defineStore('companyFilter', {
     },
     actions: {
         setDateRange(dateRange: (string | null)[]) {
+            this.todayMode = false
             const localTimeZone = dayjs.tz.guess()
 
             if (!dateRange[0] && !dateRange[1]) {
@@ -167,6 +170,7 @@ export const useCompanyFilterStore = defineStore('companyFilter', {
             localStorage.setItem(TABLES_KEY, tables.join(','))
         },
         setDateNull() {
+            this.todayMode = false
             this.from_next_date = 'null'
             this.to_next_date = 'null'
             this.page = 1
@@ -194,10 +198,12 @@ export const useCompanyFilterStore = defineStore('companyFilter', {
             this.page = 1
         },
         setOrder(value: null | Order) {
+            this.todayMode = false
             this.order = value
             this.page = 1
         },
         setOrderBy(value: string | null) {
+            this.todayMode = false
             this.orderBy = value
             this.page = 1
         },
@@ -207,6 +213,21 @@ export const useCompanyFilterStore = defineStore('companyFilter', {
         },
         setFreeTextColumn(column: string, value: string[]) {
             this.freeText[column] = value
+            this.page = 1
+        },
+        setTodayMode(enabled: boolean) {
+            this.todayMode = enabled
+            if (enabled) {
+                this.from_next_date = null
+                this.to_next_date = dayjs().endOf('day').utc().format()
+                this.orderBy = 'frugality'
+                this.order = 'desc'
+            } else {
+                this.from_next_date = null
+                this.to_next_date = null
+                this.orderBy = null
+                this.order = null
+            }
             this.page = 1
         },
         setCampaigns(campaigns: string[]) {

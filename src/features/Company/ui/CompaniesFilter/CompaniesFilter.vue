@@ -33,6 +33,10 @@ function handleClearSelection() {
     emit('update-selected-companies', [])
 }
 
+function toggleTodayMode() {
+    companyFilterStore.setTodayMode(!companyFilterStore.todayMode)
+}
+
 const changeInputValue = debounce((value: string) => {
     companyFilterStore.setSearchTerm(value)
 }, 500)
@@ -86,6 +90,14 @@ function handleBulkEdit() {
             @click="importModalOpen = true"
         >
             Importuj
+        </Button>
+        <Button
+            :variant="companyFilterStore.todayMode ? 'primary' : 'secondary'"
+            :max="false"
+            title="Firmy z datą następnego kontaktu dziś lub zaległą, od największej oszczędności"
+            @click="toggleTodayMode"
+        >
+            Do kontaktu dziś
         </Button>
         <TableSelect />
         <Button

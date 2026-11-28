@@ -1,0 +1,66 @@
+.CampaignFunnel {
+    width: 100%;
+    max-width: 760px;
+    margin: 0.5rem 0 1.25rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--stroke-color);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.25rem;
+}
+
+.title {
+    font-weight: 600;
+}
+
+.select {
+    padding: 4px 8px;
+    border: 1px solid var(--stroke-color);
+    border-radius: 6px;
+    background: transparent;
+}
+
+.stage {
+    display: grid;
+    grid-template-columns: 13rem 1fr 3.5rem 3rem;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 13px;
+}
+
+.label {
+    color: #4a4a4a;
+}
+
+.track {
+    height: 14px;
+    background: #f2f1f7;
+    border-radius: 7px;
+    overflow: hidden;
+}
+
+.bar {
+    height: 100%;
+    border-radius: 7px;
+    transition: width 0.3s ease;
+}
+
+.value {
+    text-align: right;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.conv {
+    text-align: right;
+    color: #7a7a7a;
+    font-variant-numeric: tabular-nums;
+}

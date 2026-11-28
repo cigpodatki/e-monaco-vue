@@ -1,12 +1,18 @@
 <script setup lang="ts">
-import { createColumnHelper, getCoreRowModel } from '@tanstack/table-core'
+import {
+    createColumnHelper,
+    getCoreRowModel,
+    type Cell,
+} from '@tanstack/table-core'
 import { FlexRender, useVueTable } from '@tanstack/vue-table'
 import { h, ref, watch, computed, type VNode } from 'vue'
 import cls from './CompaniesTable.module.scss'
 import highlightCls from '@/shared/styles/highlight.module.scss'
 import propcls from '@/shared/ui/CommentInput/CommentInput.module.scss'
 import SortHeader from '@/shared/ui/SortHeader/SortHeader.vue'
-import { StatusSelect, hasPhone } from '@/entities/Status'
+import { StatusSelect, hasPhone, useStatusTree } from '@/entities/Status'
+import { SIMPLE_COLUMNS, SIMPLE_TABLE_ROWS, getSimpleCell } from './simpleCells'
+import SimpleCell from './SimpleCell.vue'
 import { UserSelect, useUserStore } from '@/entities/User'
 import PriceInput from '@/shared/ui/PriceInput/PriceInput.vue'
 import {
@@ -18,7 +24,7 @@ import type { Company } from '@/entities/Company'
 import Datepicker from '@/shared/ui/Datepicker/Datepicker.vue'
 import CommentInput from '@/shared/ui/CommentInput/CommentInput.vue'
 import { useCompanyActions } from '../../model/lib/useCompanyActions'
-import { MunicipalitySelect } from '@/entities/Municipality'
+import { MunicipalitySelect, useMunicipalities } from '@/entities/Municipality'
 import { validateNip } from '@/shared/lib/nip'
 import { useToast } from 'vue-toastification'
 import ActionLink from '@/shared/ui/ActionLink/ActionLink.vue'
@@ -85,6 +91,23 @@ const handleModalUpdate = (value: boolean) => {
 }
 const companyFilterStore = useCompanyFilterStore()
 const { data, isLoading, isFetching, isPreviousData, refetch } = useCompanies()
+
+// More than SIMPLE_TABLE_ROWS rows: the heaviest cells show as text; a click
+// opens the real editor (see SimpleCell.vue, which owns the editing state).
+const { tree: statusTree } = useStatusTree()
+const isSimpleTable = computed(
+    () => (data.value?.companies?.length ?? 0) > SIMPLE_TABLE_ROWS,
+)
+// Keeps the municipality list loaded: in the simplified view no
+// MunicipalitySelect exists until a click, which would then wait for it.
+useMunicipalities()
+const isSimpleCell = (cell: Cell<Company, unknown>) =>
+    isSimpleTable.value &&
+    SIMPLE_COLUMNS.has(cell.column.id) &&
+    (cell.column.columnDef.meta as { simpleView?: boolean } | undefined)
+        ?.simpleView !== false
+const simpleCellOf = (cell: Cell<Company, unknown>) =>
+    getSimpleCell(cell.column.id, cell.row.original, statusTree.value)
 const toast = useToast()
 const { onDataChange } = useCompanyActions()
 const { mutate: updateContactPerson } = useUpdatePersons()
@@ -1043,6 +1066,7 @@ const columns = ref([
                 defaultValue: info.row.original.contactPersons.map(
                     (it) => it.id,
                 ),
+                selectedPersons: info.row.original.contactPersons,
                 onUpdate: onDataChange(
                     info.row.original.id,
                     'contactPersonsIds',
@@ -1070,6 +1094,8 @@ const columns = ref([
                     default: () => 'Edytuj',
                 },
             ),
+        // Shares its id with "Osoby kontaktowe"; keep it out of the simplified view.
+        meta: { simpleView: false },
         header: () => {
             return h(SortHeader, {
                 name: 'Edyt. os. kont.',
@@ -1117,11 +1143,20 @@ const table = useVueTable({
             }, {})
         },
     },
+    // Company id, not row index: keeps cell ids (and editedCells) valid across reloads.
+    getRowId: (row) => row.id,
     getCoreRowModel: getCoreRowModel(),
 })
 </script>
 <template>
     <div :class="[cls.tableWrapper, { [cls.screwed]: screwedSidebar }]">
+        <p
+            v-if="isSimpleTable"
+            :class="cls.simpleNotice"
+        >
+            Widok uproszczony (ponad {{ SIMPLE_TABLE_ROWS }} wierszy): kliknij
+            komórkę, aby ją edytować.
+        </p>
         <CompanyHistoriesModal
             v-model:isModalOpen="isCompanyHistoriesModalOpen"
             :current-company-id="currentCompanyId"
@@ -1188,7 +1223,13 @@ const table = useVueTable({
                         :key="cell.id"
                         :class="cls.bodyValue"
                     >
-                        <template v-if="cell.column.id === 'kitrate'">
+                        <SimpleCell
+                            v-if="isSimpleCell(cell)"
+                            :key="`simple-${cell.id}`"
+                            :cell="cell"
+                            :simple="simpleCellOf(cell)"
+                        />
+                        <template v-else-if="cell.column.id === 'kitrate'">
                             <div
                                 :class="[
                                     getBackgroundColorClass(cell.getValue()),

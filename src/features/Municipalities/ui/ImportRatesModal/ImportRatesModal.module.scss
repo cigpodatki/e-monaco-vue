@@ -1,0 +1,147 @@
+.ImportRatesModal {
+    width: min(900px, 90vw);
+}
+
+.wrapper {
+    padding: var(--modal-padding);
+}
+
+.dropArea {
+    width: 100%;
+    min-height: 140px;
+    border: 2px dashed #ccc;
+    border-radius: 8px;
+    background-color: #f9f9f9;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    cursor: pointer;
+    color: #7a7a7a;
+    transition:
+        background-color 0.2s ease,
+        border-color 0.2s ease;
+
+    &:hover {
+        background-color: #e5e1f8;
+        border-color: #6b46fe;
+    }
+
+    p {
+        margin: 0;
+    }
+}
+
+.fileInput {
+    display: none;
+}
+
+.fileRow {
+    width: 100%;
+}
+
+.fileName {
+    font-weight: 600;
+}
+
+.field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+}
+
+.yearInput {
+    width: 6rem;
+    padding: 6px 8px;
+    border: 1px solid var(--stroke-color);
+    border-radius: 6px;
+}
+
+.hint,
+.muted {
+    color: #7a7a7a;
+    font-size: 13px;
+    margin: 0;
+}
+
+.summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    font-size: 14px;
+}
+
+.warn {
+    color: var(--text-color-red-medium, #c0392b);
+}
+
+.success {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 6px;
+    background: var(--status-green-lightest, #e8f7ee);
+    color: var(--text-color-dark-green, #1e7a46);
+    font-size: 14px;
+}
+
+.tabs button {
+    border: 1px solid var(--stroke-color);
+    background: transparent;
+    border-radius: 6px;
+    padding: 6px 10px;
+    cursor: pointer;
+    font-size: 13px;
+
+    &.active {
+        border-color: #6b46fe;
+        color: #6b46fe;
+        font-weight: 600;
+    }
+}
+
+.tableWrapper {
+    width: 100%;
+    max-height: 45vh;
+    overflow: auto;
+    border: 1px solid var(--stroke-color);
+    border-radius: 6px;
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+
+    th,
+    td {
+        text-align: left;
+        padding: 6px 10px;
+        border-bottom: 1px solid var(--stroke-color);
+        white-space: nowrap;
+    }
+
+    th {
+        position: sticky;
+        top: 0;
+        background: var(--primary-invert-color, #fff);
+        font-weight: 600;
+    }
+}
+
+.up {
+    color: var(--text-color-red-medium, #c0392b);
+}
+
+.down {
+    color: var(--text-color-dark-green, #1e7a46);
+}
+
+.footer {
+    position: sticky;
+    bottom: 0;
+    background-color: var(--primary-invert-color);
+    border-top: 1px solid var(--stroke-color);
+    padding: 1.25rem 2rem;
+}

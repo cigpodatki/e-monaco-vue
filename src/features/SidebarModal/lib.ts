@@ -6,6 +6,8 @@ import * as yup from 'yup'
 export const updateSettingsSchema = yup.object().shape({
     minTractorRate: yup.number().min(0).required().typeError('Wpisz liczbę'),
     minTrailerRate: yup.number().min(0).required().typeError('Wpisz liczbę'),
+    otherRate: yup.number().min(0).required().typeError('Wpisz liczbę'),
+    minOtherRate: yup.number().min(0).required().typeError('Wpisz liczbę'),
 })
 
 export const useUpdateSettings = (setIsModalOpen: (value: boolean) => void) => {

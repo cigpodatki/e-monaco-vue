@@ -187,3 +187,19 @@
     background-color: #ff1744;
     color: white;
 }
+
+// Simplified view (more than SIMPLE_TABLE_ROWS rows): cells as text.
+.simpleCell {
+    display: inline-block;
+    cursor: pointer;
+    font: var(--font-s);
+    white-space: nowrap;
+    padding: 0.35rem 0.5rem;
+    border-radius: var(--default-border-radius);
+}
+
+.simpleNotice {
+    font: var(--font-s);
+    color: var(--secondary-color);
+    margin-bottom: 0.5rem;
+}

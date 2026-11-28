@@ -40,6 +40,7 @@ export interface Company {
     phone2: string
     duplicate_name?: boolean
     duplicate_nip?: boolean
+    campaign_title?: string
     email: string
     last_contact_date: string
     last_contact_comment: string

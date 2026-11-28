@@ -41,7 +41,13 @@ interface Props {
     hasPhone?: boolean
 }
 
-const props = defineProps<Props>()
+// Explicit undefined defaults: Vue turns an absent boolean prop into false,
+// which would make the check below run (and fail) where hasDate/hasPhone
+// aren't passed, e.g. in the multi-edit modal.
+const props = withDefaults(defineProps<Props>(), {
+    hasDate: undefined,
+    hasPhone: undefined,
+})
 const { name, defaultValue } = toRefs(props)
 const emit = defineEmits(['update', 'update:modelValue'])
 const toast = useToast()

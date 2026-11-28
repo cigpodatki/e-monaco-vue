@@ -9,6 +9,7 @@ import LoaderContainer from '@/shared/ui/LoaderContainer/LoaderContainer.vue'
 import type { CampaignSummary } from '@/entities/Campaign/model/types/campaignSummary'
 import { useCampaignSummary } from '../../model/services/useCampaignSummary'
 import type { Campaign } from '@/entities/Campaign'
+import CampaignFunnel from '../CampaignFunnel/CampaignFunnel.vue'
 
 interface Props {
     campaign: Campaign
@@ -242,6 +243,7 @@ const table2 = useVueTable({
 <template>
     <div :class="cls.campaignTables">
         <h2 :class="cls.headerTitle">Kampania: {{ campaign.title }}</h2>
+        <CampaignFunnel :summary="data?.summary ?? []" />
         <table :class="cls.CampaignTable">
             <thead :class="cls.header">
                 <tr>
