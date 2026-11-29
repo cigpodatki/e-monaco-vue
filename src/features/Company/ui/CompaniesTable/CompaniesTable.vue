@@ -1,11 +1,18 @@
 <script setup lang="ts">
-import { createColumnHelper, getCoreRowModel } from '@tanstack/table-core'
+import {
+    createColumnHelper,
+    getCoreRowModel,
+    type Cell,
+} from '@tanstack/table-core'
 import { FlexRender, useVueTable } from '@tanstack/vue-table'
-import { h, ref, watch, computed } from 'vue'
+import { h, ref, watch, computed, type VNode } from 'vue'
 import cls from './CompaniesTable.module.scss'
+import highlightCls from '@/shared/styles/highlight.module.scss'
 import propcls from '@/shared/ui/CommentInput/CommentInput.module.scss'
 import SortHeader from '@/shared/ui/SortHeader/SortHeader.vue'
-import { StatusSelect } from '@/entities/Status'
+import { StatusSelect, hasPhone, useStatusTree } from '@/entities/Status'
+import { SIMPLE_COLUMNS, SIMPLE_TABLE_ROWS, getSimpleCell } from './simpleCells'
+import SimpleCell from './SimpleCell.vue'
 import { UserSelect, useUserStore } from '@/entities/User'
 import PriceInput from '@/shared/ui/PriceInput/PriceInput.vue'
 import {
@@ -17,12 +24,13 @@ import type { Company } from '@/entities/Company'
 import Datepicker from '@/shared/ui/Datepicker/Datepicker.vue'
 import CommentInput from '@/shared/ui/CommentInput/CommentInput.vue'
 import { useCompanyActions } from '../../model/lib/useCompanyActions'
-import { MunicipalitySelect } from '@/entities/Municipality'
+import { MunicipalitySelect, useMunicipalities } from '@/entities/Municipality'
 import { validateNip } from '@/shared/lib/nip'
 import { useToast } from 'vue-toastification'
 import ActionLink from '@/shared/ui/ActionLink/ActionLink.vue'
 import CompanyHistoriesModal from '../CompanyHistoriesModal/CompanyHistoriesModal.vue'
 import LoaderContainer from '@/shared/ui/LoaderContainer/LoaderContainer.vue'
+import FetchingOverlay from '@/shared/ui/FetchingOverlay/FetchingOverlay.vue'
 import Text from '@/shared/ui/Text/Text.vue'
 import {
     MunicipalitiesFilter,
@@ -42,10 +50,19 @@ import CampaignSelect from '@/features/Campaign/ui/CampaignSelect/CampaignSelect
 import EditContactPersonsModal from '@/features/EditContactPersonsModal/EditContactPersonsModal.vue'
 import { useUpdatePersons } from '@/features/ContactPersons/model/services/useUpdatePersons'
 import CampaignFilter from '@/features/CompanyFilter/ui/CampaignFilter/CampaignFilter.vue'
-import { formatDate } from '@/shared/lib/date'
+import DeclarationStatusFilter from '@/features/CompanyFilter/ui/DeclarationStatusFilter/DeclarationStatusFilter.vue'
+import { DeclarationStatusSelect } from '@/entities/DeclarationStatus'
+import { formatDate, isOverdue } from '@/shared/lib/date'
 import CompaniesSettings from '../CompaniesSettings/CompaniesSettings.vue'
 
 const isModalOpen = ref(false)
+
+const withHighlight = (
+    flag: boolean | undefined,
+    title: string,
+    cell: VNode,
+) =>
+    flag ? h('div', { class: highlightCls.highlighted, title }, [cell]) : cell
 
 const getBackgroundColorClass = (value) => {
     let numValue = Number(value)
@@ -73,7 +90,24 @@ const handleModalUpdate = (value: boolean) => {
     isModalOpen.value = value
 }
 const companyFilterStore = useCompanyFilterStore()
-const { data, isLoading, isFetching, refetch } = useCompanies()
+const { data, isLoading, isFetching, isPreviousData, refetch } = useCompanies()
+
+// More than SIMPLE_TABLE_ROWS rows: the heaviest cells show as text; a click
+// opens the real editor (see SimpleCell.vue, which owns the editing state).
+const { tree: statusTree } = useStatusTree()
+const isSimpleTable = computed(
+    () => (data.value?.companies?.length ?? 0) > SIMPLE_TABLE_ROWS,
+)
+// Keeps the municipality list loaded: in the simplified view no
+// MunicipalitySelect exists until a click, which would then wait for it.
+useMunicipalities()
+const isSimpleCell = (cell: Cell<Company, unknown>) =>
+    isSimpleTable.value &&
+    SIMPLE_COLUMNS.has(cell.column.id) &&
+    (cell.column.columnDef.meta as { simpleView?: boolean } | undefined)
+        ?.simpleView !== false
+const simpleCellOf = (cell: Cell<Company, unknown>) =>
+    getSimpleCell(cell.column.id, cell.row.original, statusTree.value)
 const toast = useToast()
 const { onDataChange } = useCompanyActions()
 const { mutate: updateContactPerson } = useUpdatePersons()
@@ -129,6 +163,15 @@ const toggleRowSelection = (id: string) => {
     emit('update-selected-companies', Array.from(selectedCompanies.value))
 }
 
+const clearSelectedCompanies = () => {
+    selectedCompanies.value.clear()
+    emit('update-selection-count', selectedCompanies.value.size)
+    emit('update-selected-companies', Array.from(selectedCompanies.value))
+}
+
+// Used by DashboardPage after a multi-edit.
+defineExpose({ clearSelectedCompanies })
+
 const toggleSelectAll = () => {
     const companies = data.value?.companies || []
     if (allSelected.value) {
@@ -146,6 +189,7 @@ const allSelected = computed(() => {
         ? selectedCompanies.value.size === data.value.companies.length
         : false
 })
+
 const columnHelper = createColumnHelper<Company>()
 
 const columns = ref([
@@ -190,6 +234,8 @@ const columns = ref([
     columnHelper.accessor((row) => row.nextContactDate, {
         id: 'nextContactDate',
         cell: (info) => {
+            const overdue = isOverdue(info.row.original.nextContactDate)
+            // Not withHighlight(): the date picker takes the colours through a prop.
             return h(Datepicker, {
                 key: info.row.original.id,
                 name: 'nextContactDate',
@@ -197,6 +243,10 @@ const columns = ref([
                 placeholder: 'Wybierz datę',
                 onChange: onDataChange(info.row.original.id, 'nextContactDate'),
                 defaultValue: info.row.original.nextContactDate || undefined,
+                highlighted: overdue,
+                title: overdue
+                    ? 'Data następnego kontaktu już minęła'
+                    : undefined,
             })
         },
         header: () => {
@@ -289,13 +339,17 @@ const columns = ref([
     columnHelper.accessor((row) => row.name, {
         id: 'name',
         cell: (info) =>
-            h(CommentInput, {
-                key: info.row.original.id,
-                className: propcls.largeFont,
-                onUpdate: onDataChange(info.row.original.id, 'name'),
-                defaultValue: info.getValue(),
-                placeholder: 'Firma XYZ',
-            }),
+            withHighlight(
+                info.row.original.duplicate_name,
+                'Istnieje inny lead o tej samej nazwie',
+                h(CommentInput, {
+                    key: info.row.original.id,
+                    className: propcls.largeFont,
+                    onUpdate: onDataChange(info.row.original.id, 'name'),
+                    defaultValue: info.getValue(),
+                    placeholder: 'Firma XYZ',
+                }),
+            ),
         header: () => {
             return h(SortHeader, {
                 name: 'Nazwa firmy',
@@ -359,6 +413,8 @@ const columns = ref([
                 name: 'status',
                 key: info.row.original.id,
                 defaultValue: info.row.original.status,
+                hasDate: !!info.row.original.nextContactDate,
+                hasPhone: hasPhone(info.row.original.contactPersons),
                 onUpdate: onDataChange(info.row.original.id, 'status'),
             })
         },
@@ -603,6 +659,42 @@ const columns = ref([
             })
         },
     }),
+    columnHelper.accessor((row) => row.phone2, {
+        id: 'phone2',
+        cell: (info) =>
+            h(CommentInput, {
+                key: info.row.original.id,
+                className: propcls.largeFont,
+                onUpdate: (newValue: string) =>
+                    updateContactPerson({
+                        id: info.row.original.topContactPersonId!,
+                        phone2: newValue,
+                    }),
+                defaultValue: info.getValue(),
+                placeholder: 'Telefon 2',
+                validateFn: () => {
+                    const isValid = !!info.row.original.topContactPersonId
+                    if (!isValid) {
+                        toast.error(
+                            'Firma nie posiada głównej osoby kontaktowej (z włączoną wartością TOP).',
+                        )
+                        return isValid
+                    }
+                    return isValid
+                },
+            }),
+        header: () => {
+            return h(SortHeader, {
+                name: 'Telefon 2',
+                onUpdate: changeOrder('phone2'),
+                value:
+                    companyFilterStore.getOrderBy === 'phone2'
+                        ? companyFilterStore.getOrder
+                        : null,
+                loading: isSortHeaderLoading('phone2'),
+            })
+        },
+    }),
     columnHelper.accessor((row) => row.email, {
         id: 'email',
         cell: (info) =>
@@ -642,20 +734,24 @@ const columns = ref([
     columnHelper.accessor((row) => row.nip, {
         id: 'nip',
         cell: (info) =>
-            h(NipInput, {
-                placeholder: '123-456-78-90',
-                onUpdate: onDataChange(info.row.original.id, 'nip'),
-                key: info.row.original.id,
-                defaultValue: info.getValue(),
-                validateFn: (value: string) => {
-                    const isValid = validateNip(value)
-                    if (!isValid) {
-                        toast.error('Niepoprawny NIP')
+            withHighlight(
+                info.row.original.duplicate_nip,
+                'Istnieje inny lead z tym samym numerem NIP',
+                h(NipInput, {
+                    placeholder: '123-456-78-90',
+                    onUpdate: onDataChange(info.row.original.id, 'nip'),
+                    key: info.row.original.id,
+                    defaultValue: info.getValue(),
+                    validateFn: (value: string) => {
+                        const isValid = validateNip(value)
+                        if (!isValid) {
+                            toast.error('Niepoprawny NIP')
+                            return isValid
+                        }
                         return isValid
-                    }
-                    return isValid
-                },
-            }),
+                    },
+                }),
+            ),
         header: () => {
             return h(SortHeader, {
                 name: 'NIP',
@@ -708,7 +804,7 @@ const columns = ref([
             ]),
         header: () => {
             return h(SortHeader, {
-                name: 'Czynsz',
+                name: 'Baza 1mc',
                 onUpdate: changeOrder('company.rentalFee'),
                 value:
                     companyFilterStore.getOrderBy === 'company.rentalFee'
@@ -732,7 +828,7 @@ const columns = ref([
             ]),
         header: () => {
             return h(SortHeader, {
-                name: 'Deklaracja',
+                name: 'Biuro 6mc',
                 onUpdate: changeOrder('company.statement'),
                 value:
                     companyFilterStore.getOrderBy === 'company.statement'
@@ -741,6 +837,58 @@ const columns = ref([
                 loading: isSortHeaderLoading('company.statement'),
             })
         },
+    }),
+    columnHelper.accessor((row) => row.declarationFee, {
+        id: 'declarationFee',
+        cell: (info) =>
+            h('div', { class: cls.narrowColumn }, [
+                h(PriceInput, {
+                    key: info.row.original.id,
+                    onUpdate: onDataChange(
+                        info.row.original.id,
+                        'declarationFee',
+                    ),
+                    defaultValue: info.row.original.declarationFee,
+                    withPrice: true,
+                    placeholder: 'Kwota',
+                }),
+            ]),
+        header: () => {
+            return h(SortHeader, {
+                name: 'Deklaracja',
+                onUpdate: changeOrder('company.declarationFee'),
+                value:
+                    companyFilterStore.getOrderBy === 'company.declarationFee'
+                        ? companyFilterStore.getOrder
+                        : null,
+                loading: isSortHeaderLoading('company.declarationFee'),
+            })
+        },
+    }),
+    columnHelper.accessor((row) => row.declarationStatus, {
+        id: 'declarationStatus',
+        cell: (info) =>
+            h(DeclarationStatusSelect, {
+                key: info.row.original.id,
+                name: 'declarationStatus',
+                defaultValue: info.row.original.declarationStatus,
+                onUpdate: onDataChange(
+                    info.row.original.id,
+                    'declarationStatus',
+                ),
+            }),
+        header: () =>
+            h(SortHeader, {
+                name: 'DEKL',
+                filter: DeclarationStatusFilter,
+                onUpdate: changeOrder('company.declarationStatus'),
+                value:
+                    companyFilterStore.getOrderBy ===
+                    'company.declarationStatus'
+                        ? companyFilterStore.getOrder
+                        : null,
+                loading: isSortHeaderLoading('company.declarationStatus'),
+            }),
     }),
     columnHelper.accessor((row) => row.tractor, {
         id: 'tractor',
@@ -918,6 +1066,7 @@ const columns = ref([
                 defaultValue: info.row.original.contactPersons.map(
                     (it) => it.id,
                 ),
+                selectedPersons: info.row.original.contactPersons,
                 onUpdate: onDataChange(
                     info.row.original.id,
                     'contactPersonsIds',
@@ -945,6 +1094,8 @@ const columns = ref([
                     default: () => 'Edytuj',
                 },
             ),
+        // Shares its id with "Osoby kontaktowe"; keep it out of the simplified view.
+        meta: { simpleView: false },
         header: () => {
             return h(SortHeader, {
                 name: 'Edyt. os. kont.',
@@ -992,11 +1143,20 @@ const table = useVueTable({
             }, {})
         },
     },
+    // Company id, not row index: keeps cell ids (and editedCells) valid across reloads.
+    getRowId: (row) => row.id,
     getCoreRowModel: getCoreRowModel(),
 })
 </script>
 <template>
     <div :class="[cls.tableWrapper, { [cls.screwed]: screwedSidebar }]">
+        <p
+            v-if="isSimpleTable"
+            :class="cls.simpleNotice"
+        >
+            Widok uproszczony (ponad {{ SIMPLE_TABLE_ROWS }} wierszy): kliknij
+            komórkę, aby ją edytować.
+        </p>
         <CompanyHistoriesModal
             v-model:isModalOpen="isCompanyHistoriesModalOpen"
             :current-company-id="currentCompanyId"
@@ -1021,8 +1181,16 @@ const table = useVueTable({
                             :checked="allSelected"
                             :class="cls.checkboxInput"
                         />
+                        <button
+                            v-if="selectedCompanies.size > 0"
+                            :class="cls.redSquare"
+                            type="button"
+                            @click="clearSelectedCompanies"
+                            :disabled="!selectedCompanies.size"
+                        >
+                            <span :class="cls.whiteX">X</span>
+                        </button>
                     </th>
-
                     <th
                         v-for="header in table.getFlatHeaders()"
                         :key="header.id"
@@ -1055,7 +1223,13 @@ const table = useVueTable({
                         :key="cell.id"
                         :class="cls.bodyValue"
                     >
-                        <template v-if="cell.column.id === 'kitrate'">
+                        <SimpleCell
+                            v-if="isSimpleCell(cell)"
+                            :key="`simple-${cell.id}`"
+                            :cell="cell"
+                            :simple="simpleCellOf(cell)"
+                        />
+                        <template v-else-if="cell.column.id === 'kitrate'">
                             <div
                                 :class="[
                                     getBackgroundColorClass(cell.getValue()),
@@ -1096,6 +1270,10 @@ const table = useVueTable({
         </div>
 
         <LoaderContainer :is-loading="isLoading"></LoaderContainer>
+        <FetchingOverlay
+            :is-fetching="isFetching && isPreviousData"
+            blocking
+        />
         <CompaniesPagination :count="data?.count || 0" />
     </div>
 </template>

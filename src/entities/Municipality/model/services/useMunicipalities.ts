@@ -1,30 +1,26 @@
 import { $api } from '@/shared/api/api'
-import type { Ref } from 'vue'
+import { ALL_ROWS } from '@/shared/const/pagination'
+import type { Municipality } from '../types/municipality'
 import { useQuery } from 'vue-query'
 
-export const useMunicipalities = (
-    selected?: Ref<string | string[]>,
-    q?: Ref<string>,
-) => {
+// All gminy, loaded once and shared by every Gmina dropdown.
+export const useMunicipalities = () => {
     return useQuery(
-        ['municipalities', selected, q],
+        ['municipalities', 'all-options'],
         async () => {
-            const response = await $api.get('municipalities', {
-                params: {
-                    q: q?.value,
-                    selected: selected?.value
-                        ? Array.isArray(selected?.value)
-                            ? selected?.value
-                            : [selected?.value]
-                        : null,
-                },
-            })
+            const response = await $api.get<{
+                municipalities: Municipality[]
+            }>('municipalities', { params: { take: ALL_ROWS } })
 
-            return response.data
+            return response.data.municipalities.sort((a, b) =>
+                a.name.localeCompare(b.name, 'pl'),
+            )
         },
         {
-            initialData: [],
-            keepPreviousData: true,
+            // No initialData: with staleTime it would count as fresh and the
+            // request would never be sent.
+            staleTime: 5 * 60 * 1000,
+            refetchOnWindowFocus: false,
         },
     )
 }

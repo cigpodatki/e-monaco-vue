@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, toRefs, watch } from 'vue'
+import { computed, ref, toRefs, watch } from 'vue'
 import Select from '@/shared/ui/Select/Select.vue'
 import { useField } from 'vee-validate'
 import { useContactPersons } from '@/entities/ContactPerson/model/services/useContactPersons'
@@ -11,12 +11,14 @@ interface Props {
     type?: string
     name: string
     defaultValue?: string[]
+    // Shown while closed; the search runs only once opened.
+    selectedPersons?: ContactPerson[]
 }
 
 const props = defineProps<Props>()
 const emit = defineEmits(['update'])
 
-const { name, defaultValue } = toRefs(props)
+const { name, defaultValue, selectedPersons } = toRefs(props)
 
 const { errorMessage, value, handleChange } = useField<string[]>(
     name,
@@ -27,7 +29,21 @@ const { errorMessage, value, handleChange } = useField<string[]>(
 )
 
 let inputValue = ref('')
-const { data } = useContactPersons(inputValue, value, defaultValue)
+const isOpened = ref(false)
+const isFetchEnabled = computed(() => !selectedPersons?.value || isOpened.value)
+
+const { data } = useContactPersons(
+    inputValue,
+    value,
+    defaultValue,
+    isFetchEnabled,
+)
+
+const persons = computed<ContactPerson[]>(() =>
+    isOpened.value && data.value?.length
+        ? data.value
+        : selectedPersons?.value ?? data.value ?? [],
+)
 
 function onUpdate(value: string[]) {
     emit('update', value)
@@ -42,6 +58,9 @@ function getInfo(person: ContactPerson) {
 
     if (person.phone) {
         value.push(`Telefon: ${person.phone}`)
+    }
+    if (person.phone2) {
+        value.push(`Telefon 2: ${person.phone2}`)
     }
     if (person.firstName) {
         value.push(`Imię: ${person.firstName} ${person.lastName ?? ''}`)
@@ -71,12 +90,13 @@ function formatName(person: ContactPerson) {
         v-model="value"
         v-model:inputValue="inputValue"
         :options="
-            data.map((it: ContactPerson) => ({
+            persons.map((it: ContactPerson) => ({
                 id: it.id,
                 name: formatName(it),
                 info: getInfo(it),
             }))
         "
+        @open="isOpened = true"
         :multiple="true"
         :as-input="asInput"
         :label="label"

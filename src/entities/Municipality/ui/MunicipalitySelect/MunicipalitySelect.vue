@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, toRefs, watch } from 'vue'
+import { computed, ref, toRefs, watch } from 'vue'
 import Select from '@/shared/ui/Select/Select.vue'
 import { useField } from 'vee-validate'
 import { useMunicipalities } from '../../model/services/useMunicipalities'
@@ -29,7 +29,32 @@ const { errorMessage, value, handleChange } = useField<string | string[]>(
 )
 
 let inputValue = ref('')
-const { data } = useMunicipalities(value, inputValue)
+const { data } = useMunicipalities()
+
+// Selected first, then up to 50 matches, so the open list stays short.
+const MAX_MATCHES = 50
+
+const options = computed(() => {
+    const all = data.value ?? []
+    const selectedIds = new Set(
+        ([] as string[]).concat(value.value ?? []).filter(Boolean),
+    )
+    const query = inputValue.value.trim().toLocaleLowerCase('pl')
+
+    const selected = all.filter((it) => selectedIds.has(it.id))
+    const matches = all
+        .filter(
+            (it) =>
+                !selectedIds.has(it.id) &&
+                (!query || it.name.toLocaleLowerCase('pl').includes(query)),
+        )
+        .slice(0, MAX_MATCHES)
+
+    return [...selected, ...matches].map((it: Municipality) => ({
+        id: it.id,
+        name: it.name,
+    }))
+})
 
 function onUpdate(value: string) {
     console.log('Selected municipality ID:', value)
@@ -47,12 +72,7 @@ watch(defaultValue!, () => {
         v-bind="$props"
         v-model:input-value="inputValue"
         :multiple="multiple"
-        :options="
-            data?.municipalities?.map((it: Municipality) => ({
-                id: it.id,
-                name: it.name,
-            })) ?? []
-        "
+        :options="options"
         with-input
         :as-input="asInput"
         :label="label"

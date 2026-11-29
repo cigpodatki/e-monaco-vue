@@ -6,13 +6,21 @@ import Icon from '@/shared/ui/Icon/Icon.vue'
 import Input from '@/shared/ui/Input/Input.vue'
 import Flex from '@/shared/ui/Flex/Flex.vue'
 import AddMunicipalitiesModal from '../AddMunicipalitiesModal.vue'
-import { ref } from 'vue'
+import ImportRatesModal from '../ImportRatesModal/ImportRatesModal.vue'
+import ImportIcon from '@/shared/assets/icons/ImportIcon.vue'
+import { computed, ref } from 'vue'
+import { useUserStore } from '@/entities/User'
 import { useMunicipalityFilterStore } from '@/features/MunicipalitiesFilter'
 import { debounce } from 'lodash'
 import { storeToRefs } from 'pinia'
 
 const companyFilterStore = useMunicipalityFilterStore()
 let modalOpen = ref(false)
+const importRatesOpen = ref(false)
+const userStore = useUserStore()
+const canImportRates = computed(() =>
+    ['superadmin', 'admin'].includes(userStore.loggedInUser?.role ?? ''),
+)
 
 const changeInputValue = debounce((value: string) => {
     companyFilterStore.setSearchTerm(value)
@@ -40,6 +48,15 @@ function openModal() {
             />
             Dodaj gminę
         </Button>
+        <Button
+            v-if="canImportRates"
+            variant="secondary"
+            :max="false"
+            @click="importRatesOpen = true"
+        >
+            <ImportIcon :class="cls.importIcon" />
+            Importuj stawki z Excela
+        </Button>
         <Input
             :with-search-icon="true"
             :class="cls.input"
@@ -49,5 +66,6 @@ function openModal() {
             @update:modelValue="changeInputValue"
         />
         <AddMunicipalitiesModal v-model:isModalOpen="modalOpen" />
+        <ImportRatesModal v-model:isModalOpen="importRatesOpen" />
     </Flex>
 </template>

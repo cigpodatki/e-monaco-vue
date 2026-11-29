@@ -7,10 +7,14 @@ import { useAddCompany } from '@/features/Company/model/services/useAddCompany'
 import cls from './CompaniesSetting.module.scss'
 import { useToast } from 'vue-toastification'
 import { addCompanyValidationSchema } from '@/features/Company/model/lib/addCompanySchema'
+import { printOffer } from '@/features/Company/model/lib/printOffer'
+import { useUserStore } from '@/entities/User'
+import type { Company } from '@/entities/Company'
 
 const dropdownOptions = [
     { id: 'delete', name: 'Usuń' },
     { id: 'duplicate', name: 'Duplikuj' },
+    { id: 'offer', name: 'Oferta PDF' },
 ]
 
 const props = defineProps({
@@ -74,6 +78,8 @@ const getDuplicatedCompanyData = (leadData: any) => {
         activation: rawLeadData.activation || 0,
         rentalFee: rawLeadData.rentalFee || 0,
         statement: rawLeadData.statement || 0,
+        declarationFee: rawLeadData.declarationFee || 0,
+        declarationStatus: rawLeadData.declarationStatus || 'unknown',
         kitrate: rawLeadData.kitrate || 0,
         supply: rawLeadData.supply || 0,
         taxincrease: rawLeadData.taxincrease || 0,
@@ -88,6 +94,7 @@ const getDuplicatedCompanyData = (leadData: any) => {
                   lastName: person.lastName || '',
                   role: person.role || '',
                   phone: person.phone || '',
+                  phone2: person.phone2 || '',
                   email: isValidEmail(person.email) ? person.email : null,
               }))
             : [],
@@ -103,7 +110,22 @@ const getDuplicatedCompanyData = (leadData: any) => {
     }
 }
 
+const userStore = useUserStore()
+
 const handleSelect = async (option: any, leadId: string) => {
+    if (option.id === 'offer') {
+        const opened = printOffer(
+            props.leadData as Company,
+            userStore.loggedInUser,
+        )
+        if (!opened) {
+            toast.error(
+                'Przeglądarka zablokowała nowe okno – zezwól na wyskakujące okna',
+            )
+        }
+        return
+    }
+
     if (leadId && option.id === 'delete') {
         idToDelete.value = leadId
         isModalOpen.value = true
