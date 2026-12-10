@@ -68,6 +68,31 @@ const currentOption = computed(() => {
     return options?.value?.find((option) => option.id === value.value)
 })
 
+// Zaznacz / odznacz wszystkie (tylko dla list wielokrotnego wyboru).
+// Przy listach z wyszukiwarką (np. gminy) "zaznacz" obejmuje opcje
+// widoczne na liście, dodając je do już zaznaczonych.
+const selectedIds = computed<string[]>(() =>
+    Array.isArray(value.value) ? value.value : [],
+)
+
+const allSelected = computed(
+    () =>
+        !!options?.value?.length &&
+        options.value.every((option) =>
+            selectedIds.value.includes(option.id),
+        ),
+)
+
+function selectAll() {
+    const ids = new Set(selectedIds.value)
+    options?.value?.forEach((option) => ids.add(option.id))
+    emit('update:modelValue', [...ids])
+}
+
+function clearAll() {
+    emit('update:modelValue', [])
+}
+
 const debouncedInputChange = debounce((value) => {
     emit('update:inputValue', value)
 }, 500)
@@ -212,6 +237,32 @@ const debouncedInputChange = debounce((value) => {
                             @update:model-value="
                                 (val) => debouncedInputChange(val)
                             " />
+                        <Flex
+                            v-if="multiple && options?.length"
+                            gap="2"
+                            :class="cls.bulkActions"
+                        >
+                            <button
+                                type="button"
+                                :class="cls.bulkButton"
+                                :disabled="allSelected"
+                                @click.stop="selectAll"
+                            >
+                                {{
+                                    withInput
+                                        ? 'Zaznacz widoczne'
+                                        : 'Zaznacz wszystkie'
+                                }}
+                            </button>
+                            <button
+                                type="button"
+                                :class="cls.bulkButton"
+                                :disabled="!selectedIds.length"
+                                @click.stop="clearAll"
+                            >
+                                Odznacz wszystkie
+                            </button>
+                        </Flex>
                         <Flex
                             direction="column"
                             max
