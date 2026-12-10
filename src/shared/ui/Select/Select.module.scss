@@ -29,7 +29,12 @@
     left: 0;
     border: 1px solid var(--stroke-color);
     color: var(--primary-color);
-    width: 13.5rem;
+    /* Szerokość dopasowana do najdłuższej opcji (np. nazwy statusu),
+       żeby nazwy nie były ucinane. Minimum jak dotychczas, maksimum
+       ograniczone do szerokości ekranu. */
+    width: max-content;
+    min-width: 13.5rem;
+    max-width: min(28rem, calc(100vw - 2rem));
 }
 
 .option {
