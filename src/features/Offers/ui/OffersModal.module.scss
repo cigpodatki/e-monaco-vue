@@ -1,0 +1,138 @@
+.OffersModal {
+    width: min(1100px, 92vw);
+}
+
+.message {
+    padding: 2rem;
+    text-align: center;
+}
+
+.banner + .columns {
+    height: calc(94vh - 220px);
+}
+
+.banner {
+    margin: 1rem 1rem 0;
+    padding: 0.75rem 1rem;
+    border-radius: 6px;
+    background-color: #fff4d6;
+    font-size: 14px;
+}
+
+.columns {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    // Modal 94% minus its header and footer
+    height: calc(94vh - 160px);
+}
+
+.list {
+    margin: 0;
+    padding: 0.5rem;
+    list-style: none;
+    overflow-y: auto;
+    border-right: 1px solid var(--stroke-color);
+}
+
+.item {
+    display: flex;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    border-radius: 6px;
+    cursor: pointer;
+
+    &:hover {
+        background-color: #f4f2ff;
+    }
+
+    input {
+        flex-shrink: 0;
+        width: 16px;
+        height: 16px;
+        margin-top: 2px;
+    }
+}
+
+.active {
+    background-color: #e5e1f8;
+}
+
+.details {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    font-size: 13px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.info {
+    color: #6b6b6b;
+}
+
+.confirm {
+    color: #96600a;
+}
+
+.error {
+    color: #c0392b;
+}
+
+.success {
+    color: #1e7a46;
+    font-weight: 600;
+}
+
+.preview {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+
+.subject {
+    margin: 0;
+    padding: 0.75rem 1rem;
+    font-size: 14px;
+    border-bottom: 1px solid var(--stroke-color);
+}
+
+.frame {
+    flex: 1;
+    width: 100%;
+    border: 0;
+}
+
+.footer {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding: 1rem 1.5rem;
+    background-color: var(--primary-invert-color);
+    border-top: 1px solid var(--stroke-color);
+
+    button:disabled {
+        color: var(--quatinary-color);
+    }
+}
+
+@media (max-width: 800px) {
+    .columns,
+    .banner + .columns {
+        grid-template-columns: 1fr;
+        height: auto;
+    }
+
+    .list {
+        max-height: 40vh;
+        border-right: 0;
+    }
+
+    .frame {
+        flex: none;
+        height: 60vh;
+    }
+}
