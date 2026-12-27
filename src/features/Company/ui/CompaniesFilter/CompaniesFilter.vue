@@ -23,7 +23,7 @@ const importModalOpen = ref(false)
 const exportLoading = ref(false)
 const offersModalOpen = ref(false)
 
-// Offers go out from the owner's Gmail, so admins only (checked by the API too).
+// Offers go out in the owner's name, so admins only (checked by the API too).
 const userStore = useUserStore()
 const canSendOffers = computed(
     () => !!userStore.loggedInUser && userStore.loggedInUser.role !== 'user',

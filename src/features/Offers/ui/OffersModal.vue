@@ -144,7 +144,7 @@ async function send() {
                 status: answered ? 'failed' : 'unknown',
                 error: answered
                     ? getApiErrorMessage(error, 'Nie udało się wysłać.')
-                    : 'Brak odpowiedzi serwera. Zanim ponowisz, sprawdź folder Wysłane.',
+                    : 'Brak odpowiedzi serwera. Zanim ponowisz, sprawdź, czy kopia przyszła na skrzynkę.',
             }
         }
         progress.value.done++
@@ -199,7 +199,7 @@ async function sendTest() {
                     v-if="!data.configured"
                     :class="cls.banner"
                 >
-                    Wysyłka z Gmaila nie jest jeszcze skonfigurowana. Możesz
+                    Wysyłka ofert nie jest jeszcze skonfigurowana. Możesz
                     obejrzeć podgląd.
                 </p>
                 <div :class="cls.columns">
