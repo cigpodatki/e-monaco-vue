@@ -11,6 +11,8 @@ import AddCompaniesModalVue from '../AddCompaniesModal/AddCompaniesModal.vue'
 import EditCompanyModal from '@/features/EditCompanyModal/EditCompanyModal.vue'
 import ImportDataModal from '@/features/Company/ui/ImportModal/ImportModal.vue'
 import TableSelect from '../TableSelect/TableSelect.vue'
+import { OffersModal } from '@/features/Offers'
+import { useUserStore } from '@/entities/User'
 import { $api } from '@/shared/api/api'
 import cls from './CompaniesFilter.module.scss'
 
@@ -19,6 +21,13 @@ const modalOpen = ref(false)
 const editModalOpen = ref(false)
 const importModalOpen = ref(false)
 const exportLoading = ref(false)
+const offersModalOpen = ref(false)
+
+// Offers go out from the owner's Gmail, so admins only (checked by the API too).
+const userStore = useUserStore()
+const canSendOffers = computed(
+    () => !!userStore.loggedInUser && userStore.loggedInUser.role !== 'user',
+)
 
 const props = defineProps<{
     selectionCount: number
@@ -120,6 +129,13 @@ function handleBulkEdit() {
         >
             Edytuj
         </Button>
+        <Button
+            v-if="isBulkEditVisible && canSendOffers"
+            :max="false"
+            @click="offersModalOpen = true"
+        >
+            Wyślij ofertę
+        </Button>
 
         <CurrentFilter />
 
@@ -140,5 +156,10 @@ function handleBulkEdit() {
 
         <AddCompaniesModalVue v-model:isModalOpen="modalOpen" />
         <ImportDataModal v-model:isModalOpen="importModalOpen" />
+        <OffersModal
+            v-model:is-open="offersModalOpen"
+            :company-ids="props.selectedCompanies"
+            @sent="handleClearSelection"
+        />
     </Flex>
 </template>
