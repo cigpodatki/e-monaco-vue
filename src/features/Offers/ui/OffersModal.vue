@@ -13,6 +13,7 @@ import {
     withImages,
     type OfferPreview,
     type OfferResult,
+    type OfferTemplate,
     type OffersPreview,
 } from '../model/offersApi'
 import cls from './OffersModal.module.scss'
@@ -36,6 +37,18 @@ const sendingId = ref<string | null>(null)
 const isSending = ref(false)
 const isTesting = ref(false)
 const progress = ref({ done: 0, all: 0 })
+const template = ref<OfferTemplate>('graphic')
+
+const templates: { id: OfferTemplate; label: string; title: string }[] = [
+    { id: 'graphic', label: 'Graficzny', title: 'Ze zdjęciem i przyciskami' },
+    {
+        id: 'simple',
+        label: 'Prosty',
+        title: 'Jak zwykły mail: bez grafik i linków, większa szansa na zakładkę Główne',
+    },
+]
+const chosen = (offer?: OfferPreview) =>
+    template.value === 'simple' ? offer?.simple : offer
 
 const hasLevel = (offer: OfferPreview, level: string) =>
     offer.issues.some((issue) => issue.level === level)
@@ -49,9 +62,7 @@ const active = computed(() =>
     offers.value.find(({ companyId }) => companyId === activeId.value),
 )
 const activeHtml = computed(() =>
-    active.value?.html
-        ? withImages(active.value.html, data.value?.images ?? [])
-        : '',
+    withImages(chosen(active.value)?.html ?? '', data.value?.images ?? []),
 )
 const toSend = computed(() =>
     offers.value.filter(
@@ -129,12 +140,14 @@ async function send() {
     isSending.value = true
     progress.value = { done: 0, all: queue.length }
 
-    for (const { companyId, version } of queue) {
+    const versions = queue.map((offer) => chosen(offer)?.version as string)
+
+    for (const [index, { companyId }] of queue.entries()) {
         sendingId.value = companyId
         try {
             results.value[companyId] = await sendOffer(
                 companyId,
-                version as string,
+                versions[index],
             )
         } catch (error: any) {
             // Without an answer from the server the mail may have gone out.
@@ -164,7 +177,7 @@ async function sendTest() {
     if (!activeId.value || isTesting.value) return
     isTesting.value = true
     try {
-        const { email } = await sendTestOffer(activeId.value)
+        const { email } = await sendTestOffer(activeId.value, template.value)
         toast.success(`Wysłano test na ${email}`)
     } catch (error) {
         toast.error(getApiErrorMessage(error, 'Nie udało się wysłać testu.'))
@@ -267,6 +280,27 @@ async function sendTest() {
                     </ul>
                     <div :class="cls.preview">
                         <template v-if="activeHtml">
+                            <div
+                                :class="cls.templates"
+                                role="radiogroup"
+                                aria-label="Wzór maila"
+                            >
+                                <b>Wzór:</b>
+                                <label
+                                    v-for="option in templates"
+                                    :key="option.id"
+                                    :title="option.title"
+                                >
+                                    <input
+                                        v-model="template"
+                                        type="radio"
+                                        name="offer-template"
+                                        :value="option.id"
+                                        :disabled="isSending || isTesting"
+                                    />
+                                    {{ option.label }}
+                                </label>
+                            </div>
                             <p :class="cls.subject">
                                 <b>Temat:</b> {{ active?.subject }}
                             </p>
