@@ -6,6 +6,8 @@ interface Props {
     title: string
     description?: string
     isOpen: boolean
+    // Uses almost the whole screen height
+    tall?: boolean
 }
 
 const props = defineProps<Props>()
@@ -56,7 +58,7 @@ function onClick(event: Event) {
             >
                 <div
                     ref="modalRef"
-                    :class="cls.Modal"
+                    :class="[cls.Modal, { [cls.tall]: tall }]"
                 >
                     <div :class="cls.header">
                         <h2
