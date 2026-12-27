@@ -1,5 +1,8 @@
 import { $api } from '@/shared/api/api'
 
+// graphic: the designed mail; simple: looks like one typed by hand
+export type OfferTemplate = 'graphic' | 'simple'
+
 export interface OfferIssue {
     // error: can't be sent; confirm: has to be ticked on purpose
     level: 'error' | 'confirm' | 'info'
@@ -16,6 +19,8 @@ export interface OfferPreview {
     total?: number
     fees?: { activation: number; office: number; base: number }
     version?: string
+    // The simple mail; the API recognises the template by its version
+    simple?: { html: string; version: string }
 }
 
 export interface OffersPreview {
@@ -45,8 +50,16 @@ export const sendOffer = async (companyId: string, version: string) =>
         })
     ).data[0]
 
-export const sendTestOffer = async (companyId: string) =>
-    (await $api.post<{ email: string }>('/offers/test', { companyId })).data
+export const sendTestOffer = async (
+    companyId: string,
+    template: OfferTemplate,
+) =>
+    (
+        await $api.post<{ email: string }>('/offers/test', {
+            companyId,
+            template,
+        })
+    ).data
 
 /** Mail clients read images by cid:, a browser needs data: URLs. */
 export const withImages = (html: string, images: OffersPreview['images']) =>
