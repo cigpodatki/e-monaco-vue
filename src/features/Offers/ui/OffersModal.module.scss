@@ -91,6 +91,21 @@
     min-height: 0;
 }
 
+.templates {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem 1rem 0;
+    font-size: 14px;
+
+    label {
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+        cursor: pointer;
+    }
+}
+
 .subject {
     margin: 0;
     padding: 0.75rem 1rem;
